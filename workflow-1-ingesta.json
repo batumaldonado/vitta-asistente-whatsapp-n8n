@@ -1,0 +1,203 @@
+{
+  "name": "Proyecto Final 1 - Ingesta",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "51e528e0-356c-4046-b092-4fd212252a2d",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0be09ac8-7e75-4f6b-973b-fd64f8f50036",
+              "name": "texto",
+              "value": "PREGUNTAS FRECUENTES - VITTA SPORT\nMarca argentina de indumentaria deportiva para mujeres, con talles reales del S al 5XL.\n\nPRODUCTOS\nVendemos calzas, bikers, tops deportivos, remeras técnicas, buzos y camperas rompeviento. Todas las prendas están pensadas para entrenar con comodidad: telas con elastano, secado rápido y costuras planas que no rozan. Las calzas y bikers tienen tiro alto y cintura ancha que no se enrolla.\n\nTALLES\nTrabajamos talles S, M, L, XL, 2XL, 3XL, 4XL y 5XL. En cada producto de la web hay una tabla de medidas con contorno de busto, cintura y cadera. Si estás entre dos talles, recomendamos elegir el más grande en calzas y tops de alta sujeción. Si tenés dudas, podés mandarnos tus medidas por este chat y una persona del equipo te asesora.\n\nENVÍOS\nHacemos envíos a todo el país por Correo Argentino y Andreani. En CABA y GBA el envío tarda entre 24 y 72 horas hábiles. En el interior del país tarda entre 3 y 7 días hábiles. El envío es gratis en compras desde $80.000. Cuando se despacha el pedido te llega un mail con el código de seguimiento.\n\nRETIRO EN SHOWROOM\nTenemos un showroom en Palermo, CABA, donde podés probarte las prendas y retirar compras online sin costo. Atiende de lunes a viernes de 10 a 18 hs, solo con turno previo. El turno se pide por este mismo chat.\n\nMEDIOS DE PAGO\nAceptamos tarjetas de crédito y débito, Mercado Pago y transferencia bancaria. Con tarjeta de crédito bancaria hay 3 cuotas sin interés. Pagando por transferencia tenés 10% de descuento.\n\nCAMBIOS Y DEVOLUCIONES\nTenés 30 días corridos desde que recibís el pedido para hacer un cambio. La prenda tiene que estar sin uso, sin lavar y con su etiqueta. El primer cambio por talle es gratis. Las devoluciones con reintegro del dinero se aceptan dentro de los 10 días por arrepentimiento de compra, como indica la ley. Para iniciar un cambio o devolución, escribí tu número de pedido y una persona del equipo te contacta.\n\nCUIDADO DE LAS PRENDAS\nLavar a mano o en lavarropas en programa delicado con agua fría, del revés. No usar suavizante ni lavandina. No secar en secarropas ni planchar los estampados.\n\nATENCIÓN AL CLIENTE\nEste chat responde consultas generales las 24 horas. Una persona del equipo atiende de lunes a viernes de 9 a 18 hs para reclamos, problemas con pedidos, cambios, devoluciones y asesoramiento personalizado.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4e420e16-31ed-47de-8b26-6149785808af",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents_ollama",
+          "mode": "list",
+          "cachedResultName": "documents_ollama"
+        },
+        "options": {
+          "queryName": "match_documents_ollama"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        0
+      ],
+      "id": "489f89f9-c129-4ad8-ba58-dc6da27911ae",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "40qlsJYjHbacczOj",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        272,
+        240
+      ],
+      "id": "4be21d9c-faa4-4e81-b10a-aeb96857185f",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "adOiVbueydK0DwnD",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.texto }}",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        304
+      ],
+      "id": "ea25a6b5-fafd-43ea-a404-ac3fda5583bc",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        448,
+        480
+      ],
+      "id": "9b94dc88-0cd7-404d-b8da-23145bca36cf",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "content": "## Ingesta de la base de conocimiento (RAG)\nSe ejecuta una sola vez, o cuando cambia la información de la marca.\n1. **Edit Fields**: el documento de preguntas frecuentes de Vitta Sport.\n2. **Data Loader + Text Splitter**: lo divide en fragmentos de 500 caracteres (50 de superposición para no cortar ideas).\n3. **Embeddings Ollama (nomic-embed-text, local)**: convierte cada fragmento en un vector de 768 números que representa su significado.\n4. **Supabase Vector Store**: guarda texto + vector en la tabla `documents_ollama`.",
+        "height": 352,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -432
+      ],
+      "id": "163a191d-ad75-4a05-afad-7f92cd9a1e1c",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "75592152-984e-45fb-8aa8-c1f08c1fde27",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "50278644073ed43c4d6ebc3f9cf24be15aed912a50e0edfa550a962eb16ce8fe"
+  },
+  "nodeGroups": [],
+  "id": "0FNezCTyHV2WmYuF",
+  "tags": []
+}

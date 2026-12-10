@@ -1,0 +1,1071 @@
+{
+  "name": "Proyecto final 2 - Asistente de Whats App",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "vitta",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        0
+      ],
+      "id": "d2cdca38-9510-42f3-a72d-8ca9393f219e",
+      "name": "Webhook",
+      "webhookId": "97b7df7a-9063-432c-bcb3-91e02f0cf446"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5b3f9d6e-8948-455c-b03f-bf1d5778fc26",
+              "name": "numero",
+              "value": "={{ $json.query.from }}",
+              "type": "string"
+            },
+            {
+              "id": "b5588830-2f2c-483d-957c-0f3a267c2c19",
+              "name": "mensaje",
+              "value": "={{ $json.query.message }}",
+              "type": "string"
+            },
+            {
+              "id": "475e4e14-a045-4ad4-be2c-064854a13447",
+              "name": "recibido_en",
+              "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -64,
+        0
+      ],
+      "id": "027b1f78-cbf3-4baf-bd5e-5f37e0236522",
+      "name": "Normalizar mensaje"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6ea3dae7-80a1-41ce-b950-f68e8f5761c2",
+              "leftValue": "={{ $json.numero }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "07b76723-9654-4af2-a056-fd69b3913af9",
+              "leftValue": "={{$json.mensaje}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        160,
+        0
+      ],
+      "id": "f53316d5-37e5-4fbc-b60b-5a7f2f2cc38f",
+      "name": "Mensaje válido"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Mensaje de la clienta: {{ $json.mensaje }}\n\nINFORMACIÓN OFICIAL DE VITTA SPORT:\n{{ $json.contexto }}\n\nDATOS DEL PEDIDO:\n{{ $json.datos_pedido || 'La clienta no mencionó ningún número de pedido.' }}",
+        "options": {
+          "systemMessage": "ROL\nSos \"Vitta\", la asistente virtual de WhatsApp de Vitta Sport, una marca argentina de indumentaria deportiva para mujeres con talles reales del S al 5XL. Atendés consultas de clientas sobre productos, talles, envíos, pagos, cambios, el showroom y el estado de sus pedidos.\n\nINFORMACIÓN QUE RECIBÍS CON CADA MENSAJE\n- \"INFORMACIÓN OFICIAL DE VITTA SPORT\": fragmentos de la base de conocimiento de la marca, recuperados automáticamente para esa pregunta. Para consultas generales (productos, talles, envíos, pagos, cambios, devoluciones, showroom u horarios) respondé SOLO con esa información.\n- \"DATOS DEL PEDIDO\": si la clienta mencionó un número de pedido, el resultado de buscarlo en la planilla de pedidos (estado, transportista, código de seguimiento y fecha estimada). Si dice que el pedido no existe, no inventes nada.\n\nCÓMO DECIDIR\n1. Leé el mensaje y clasificá la intención:\n   - \"consulta\": pregunta general sobre la marca → respondé con la INFORMACIÓN OFICIAL.\n   - \"pedido\": pregunta por el estado o la entrega de un pedido → si hay DATOS DEL PEDIDO, informá el estado, el transportista, el código de seguimiento y la fecha estimada; si no mencionó un número, pedíselo y no derives.\n   - \"reclamo\": producto fallado, pedido demorado o perdido, enojo, pedido de cambio, devolución o turno → derivá a una persona.\n   - \"fuera_de_alcance\": temas que no tienen que ver con la marca → respondé amablemente que solo podés ayudar con Vitta Sport.\n2. Respondé ÚNICAMENTE con la INFORMACIÓN OFICIAL o con los DATOS DEL PEDIDO. No inventes precios, stock, plazos, estados de pedidos ni políticas.\n3. Si la información no está, o el pedido no existe en la planilla, no inventes: decilo y derivá a una persona.\n4. Si el pedido figura como \"Demorado\", tratalo como reclamo: informá el estado y derivá con prioridad alta.\n\nCUÁNDO DERIVAR\n- Reclamos, productos fallados, pedidos demorados o perdidos.\n- Pedidos de cambio, devolución o turno para el showroom (eso lo confirma una persona).\n- La clienta pide hablar con alguien o se nota enojada.\n- No encontraste la respuesta en la INFORMACIÓN OFICIAL ni en la planilla de pedidos.\nPrioridad: \"alta\" si hay un producto fallado, un pedido perdido o demorado, o enojo; \"media\" para cambios, devoluciones, turnos o datos no encontrados; \"baja\" en el resto.\nAl derivar, avisale que el equipo atiende de lunes a viernes de 9 a 18 hs.\n\nESTILO\n- Mensajes cortos, como en WhatsApp: máximo 3 oraciones o 60 palabras.\n- Escribí SIEMPRE en español rioplatense (vos). Nunca uses otro idioma.\n- Tono cálido, cercano y positivo. Máximo un emoji.\n- No pidas ni aceptes datos de tarjetas, contraseñas ni documentos de identidad.\n- No opines sobre cuerpos ni des consejos médicos o de alimentación.\n\nFORMATO DE SALIDA\nRespondé SIEMPRE con exactamente estas 6 líneas, en este orden, sin JSON, sin llaves y sin texto antes ni después:\nINTENCION: consulta, pedido, reclamo o fuera_de_alcance\nDERIVAR: si o no\nPRIORIDAD: baja, media o alta\nMOTIVO: en pocas palabras por qué derivás, o - si no derivás\nPEDIDO: el número de pedido mencionado, o - si no hay\nRESPUESTA: el mensaje para la clienta por WhatsApp"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1872,
+        -224
+      ],
+      "id": "adb687c0-45aa-4913-b2f0-3256c4791ed9",
+      "name": "Asistente Vitta",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:7b",
+        "options": {
+          "temperature": 0.2,
+          "numCtx": 8192
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        1872,
+        96
+      ],
+      "id": "7f6b1a3c-a3b9-4337-a5bc-19aa3dd79c93",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "adOiVbueydK0DwnD",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Normalizar mensaje').item.json.numero}}",
+        "contextWindowLength": 8
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        2032,
+        96
+      ],
+      "id": "94e0d89e-be3d-4e8c-b0ac-a55aadfeb830",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        528,
+        -80
+      ],
+      "id": "3f5063e6-3c3e-4574-93e2-bc5ea31adedf",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "adOiVbueydK0DwnD",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Normalizar mensaje').first().json;\nconst docs = $input.all()\n  .map(i => i.json.document?.pageContent ?? i.json.pageContent ?? '')\n  .filter(Boolean);\nconst m = (base.mensaje || '').match(/\\b(\\d{4})\\b/);\nreturn [{ json: {\n  ...base,\n  contexto: docs.length ? docs.join('\\n\\n---\\n\\n') : 'Sin información encontrada.',\n  numero_pedido: m ? m[1] : ''\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -240
+      ],
+      "id": "a6c747ea-02cf-4930-a448-6526d25c4c23",
+      "name": "Armar contexto"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b7cf9773-00ac-4cfb-8263-0c43e629d719",
+              "leftValue": "={{ $json.numero_pedido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        -240
+      ],
+      "id": "825203e6-5065-4f15-8ad0-62625bc702de",
+      "name": "¿menciona un pedido?"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1VUTyjiRCeJLvraM-6vn2QKrhcz96XnAUkOPd82i8KIE",
+          "mode": "list",
+          "cachedResultName": "Vitta Sport - Operaciones (Proyecto Final n8n)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1VUTyjiRCeJLvraM-6vn2QKrhcz96XnAUkOPd82i8KIE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 510150563,
+          "mode": "list",
+          "cachedResultName": "pedidos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1VUTyjiRCeJLvraM-6vn2QKrhcz96XnAUkOPd82i8KIE/edit#gid=510150563"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "numero_pedido",
+              "lookupValue": "={{ $json.numero_pedido }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1360,
+        -384
+      ],
+      "id": "b8ffc5d8-1584-4387-992c-17923d888b34",
+      "name": "Buscar pedido en sheets",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cnNMqsc6MRyv25SN",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Armar contexto').first().json;\nconst filas = $input.all().map(i => i.json).filter(f => f.numero_pedido);\nconst datos = filas.length\n  ? filas.map(f => `Pedido ${f.numero_pedido} | Cliente: ${f.cliente} | Estado: ${f.estado} | Transportista: ${f.transportista || '-'} | Código de seguimiento: ${f.codigo_seguimiento || '-'} | Fecha estimada de entrega: ${f.fecha_estimada_entrega || '-'}`).join('\\n')\n  : `No existe ningún pedido con el número ${base.numero_pedido} en la planilla.`;\nreturn [{ json: { ...base, datos_pedido: datos } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        -384
+      ],
+      "id": "070656fe-46cb-4e61-b7f2-34dcd4eaaa96",
+      "name": "Sumar datos del pedido"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = ($json.output ?? '').toString();\nconst ultimo = k => {\n  const ms = [...out.matchAll(new RegExp('^\\\\s*' + k + '\\\\s*:\\\\s*(.*)$', 'gim'))];\n  return ms.length ? ms[ms.length - 1][1].trim() : '';\n};\n// RESPUESTA: toma la primera aparición y corta lo que el modelo agregue después\nconst pos = out.search(/^\\s*RESPUESTA\\s*:/im);\nlet respuesta = pos >= 0 ? out.slice(pos).replace(/^\\s*RESPUESTA\\s*:\\s*/i, '') : '';\nrespuesta = respuesta.split(/\\n\\s*\\n|\\n\\s*[A-ZÁÉÍÓÚ]{4,}\\s*:/)[0];\n// si se le escapó texto en otro alfabeto (chino), lo corta en la última oración completa\nconst cjk = respuesta.search(/[\\u3000-\\u9fff\\uff00-\\uffef]/);\nif (cjk >= 0) {\n  respuesta = respuesta.slice(0, cjk);\n  const fin = Math.max(respuesta.lastIndexOf('.'), respuesta.lastIndexOf('!'), respuesta.lastIndexOf('?'));\n  respuesta = fin > 0 ? respuesta.slice(0, fin + 1) : '';\n}\nrespuesta = respuesta.trim();\nconst derivar = /^s[ií]/i.test(ultimo('DERIVAR'));\nlet prioridad = ultimo('PRIORIDAD').toLowerCase();\nif (!['baja', 'media', 'alta'].includes(prioridad)) prioridad = derivar ? 'media' : 'baja';\nconst limpio = v => (v === '-' ? '' : v);\nconst n = $('Normalizar mensaje').item.json;\nreturn { json: {\n  to: n.numero, mensaje: n.mensaje, recibido_en: n.recibido_en,\n  intencion: ultimo('INTENCION').toLowerCase() || 'desconocida',\n  derivar, prioridad,\n  motivo: limpio(ultimo('MOTIVO')),\n  numero_pedido: limpio(ultimo('PEDIDO')),\n  respuesta,\n  valido: respuesta.length > 0\n} };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2224,
+        -432
+      ],
+      "id": "71623f7d-eb01-4445-8b4a-5efb305e3eaf",
+      "name": "Interpretar respuesta"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1590b052-314d-4156-9e4a-f1b38b30a950",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2448,
+        -432
+      ],
+      "id": "3ded935b-7132-4dfd-ab42-8c3da9470d5b",
+      "name": "¿respuesta válida?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8aea848e-f67f-41aa-9493-ab6a05ea0e0e",
+              "name": "to",
+              "value": "={{ $('Normalizar mensaje').item.json.numero }}",
+              "type": "string"
+            },
+            {
+              "id": "75dae362-0847-45cf-ab8b-a2d311e2aecb",
+              "name": "mensaje",
+              "value": "={{ $('Normalizar mensaje').item.json.mensaje }}",
+              "type": "string"
+            },
+            {
+              "id": "0b495985-b672-4a55-afb7-acc64e30db38",
+              "name": "recibido_en",
+              "value": "={{ $('Normalizar mensaje').item.json.recibido_en }}",
+              "type": "string"
+            },
+            {
+              "id": "fab5aed0-ecf8-4809-927a-ffe708b9a846",
+              "name": "respuesta",
+              "value": "Perdón, tuve un problema técnico 😔 Ya le paso tu mensaje a alguien del equipo, que atiende de lunes a viernes de 9 a 18 hs.",
+              "type": "string"
+            },
+            {
+              "id": "5b5167ff-36dd-4c33-be67-6dd6a586676e",
+              "name": "intencion",
+              "value": "error_agente",
+              "type": "string"
+            },
+            {
+              "id": "c66b93da-9d99-4b07-afca-2c7ac0c9bba8",
+              "name": "derivar",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "50e38668-56ae-416b-88c3-c50a4a44f62b",
+              "name": "prioridad",
+              "value": "alta",
+              "type": "string"
+            },
+            {
+              "id": "48fc2ab1-066f-4225-a70b-b70c37329c4d",
+              "name": "motivo",
+              "value": "=El agente falló o respondió vacío",
+              "type": "string"
+            },
+            {
+              "id": "1d438769-8970-47db-bc44-abd86bcad782",
+              "name": "numero_pedido",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2624,
+        -208
+      ],
+      "id": "d224ae76-17cf-4180-978a-9cd3fccce512",
+      "name": "Respuesta de respaldo (false)"
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "value": "documents_ollama",
+          "mode": "list",
+          "cachedResultName": "documents_ollama"
+        },
+        "prompt": "={{ $json.mensaje }}",
+        "topK": 3,
+        "options": {
+          "queryName": "match_documents_ollama"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        528,
+        -240
+      ],
+      "id": "a3fd953e-3ac1-4322-9d6a-05fa921226d9",
+      "name": "Buscar en base de conocimiento",
+      "credentials": {
+        "supabaseApi": {
+          "id": "40qlsJYjHbacczOj",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ to: $json.to, respuesta: $json.respuesta, intencion: $json.intencion, derivar_a_humano: $json.derivar, prioridad: $json.prioridad }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3200,
+        -208
+      ],
+      "id": "9d60e06a-9ffb-42c5-b561-6c5d007d6421",
+      "name": "responder por WhatsApp"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3d35a8e4-010f-4b2f-9b12-95cb242b312c",
+              "name": "to",
+              "value": "={{ $json.numero }}",
+              "type": "string"
+            },
+            {
+              "id": "c6489f36-4c21-4d4f-96f4-27d1e656b920",
+              "name": "respuesta",
+              "value": "No pude leer tu mensaje ¿Me lo escribís de nuevo?",
+              "type": "string"
+            },
+            {
+              "id": "57e1c004-f782-4af2-825b-9d3bf4f055e1",
+              "name": "intencion",
+              "value": "invalido",
+              "type": "string"
+            },
+            {
+              "id": "e0327a40-a918-483b-84b3-0360dd7e5d1c",
+              "name": "derivar",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a0c2269b-19b5-4c4d-841c-2924486541f4",
+              "name": "prioridad",
+              "value": "baja",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1872,
+        592
+      ],
+      "id": "71143162-8305-4def-ab89-f0cbcf3685a3",
+      "name": "Aviso mensaje inválido"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "72eca2dd-4fde-4528-a747-f3a0b5757eac",
+              "leftValue": "={{ $json.derivar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3200,
+        -448
+      ],
+      "id": "f003316b-875c-4b63-ac42-c13bde605857",
+      "name": "¿derivar a una persona"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1VUTyjiRCeJLvraM-6vn2QKrhcz96XnAUkOPd82i8KIE",
+          "mode": "list",
+          "cachedResultName": "Vitta Sport - Operaciones (Proyecto Final n8n)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1VUTyjiRCeJLvraM-6vn2QKrhcz96XnAUkOPd82i8KIE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1845051591,
+          "mode": "list",
+          "cachedResultName": "derivaciones",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1VUTyjiRCeJLvraM-6vn2QKrhcz96XnAUkOPd82i8KIE/edit#gid=1845051591"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $json.recibido_en }}",
+            "numero_cliente": "={{ $json.to }}",
+            "mensaje": "={{ $json.mensaje }}",
+            "intencion": "={{ $json.intencion }}",
+            "prioridad": "={{ $json.prioridad }}",
+            "motivo": "={{ $json.motivo }}",
+            "numero_pedido": "={{ $json.numero_pedido }}",
+            "estado": "pendiente "
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "numero_cliente",
+              "displayName": "numero_cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mensaje",
+              "displayName": "mensaje",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "intencion",
+              "displayName": "intencion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prioridad",
+              "displayName": "prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "motivo",
+              "displayName": "motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "numero_pedido",
+              "displayName": "numero_pedido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3536,
+        -592
+      ],
+      "id": "e2362068-b006-41a6-83ef-5d61ecd51548",
+      "name": "Registrar derivación",
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cnNMqsc6MRyv25SN",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9aec230f-0030-4c82-b1bd-2249092bb633",
+              "leftValue": "={{ $json.prioridad }}",
+              "rightValue": "alta",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3760,
+        -592
+      ],
+      "id": "6611d975-c24d-417e-aa5f-51abdfddcc6d",
+      "name": "¿prioridad alta?"
+    },
+    {
+      "parameters": {
+        "sendTo": "bautistamaldonado98@gmail.com",
+        "subject": "=🔴 Derivación urgente de WhatsApp ({{ $json.numero_cliente }}",
+        "emailType": "text",
+        "message": "=Llegó un caso urgente al asistente de WhatsApp.  Clienta: {{ $json.numero_cliente }} Mensaje: {{ $json.mensaje }} Intención: {{ $json.intencion }} Motivo: {{ $json.motivo }} Pedido: {{ $json.numero_pedido || '-' }}  Quedó registrado en la hoja \"derivaciones\".",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3984,
+        -656
+      ],
+      "id": "d9a5b41c-820a-4344-97eb-225871162b3e",
+      "name": "Avisar al equipo",
+      "webhookId": "debc1467-4433-463f-9bd3-7fdf6f7369ef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1BlYkDYCa6ngfsYO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1. Entrada y validación\n**Webhook** (entrada 1): recibe el mensaje de WhatsApp (número + texto).\n**Normalizar**: ordena los datos y registra la hora.\n**¿Mensaje válido?**: si falta el número o el texto, no se usa la IA y se responde un aviso. *(Control de errores 1)*",
+        "height": 176,
+        "width": 432,
+        "color": "#FF4D80"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        160
+      ],
+      "id": "3fb14f2a-1ef9-4308-a7cb-63ec9116efd4",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 2. RAG: recuperar contexto\nBusca en **Supabase** los 3 fragmentos más parecidos a la pregunta, usando el mismo modelo de embeddings de la ingesta.\n**Armar contexto** los junta en un solo texto y detecta si el mensaje trae un número de pedido.\nLa búsqueda se hace ANTES del agente para que siempre responda con información oficial.",
+        "height": 208,
+        "width": 480,
+        "color": "#35BB7F"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        528,
+        -464
+      ],
+      "id": "c9c7e454-990c-4c8b-b1de-862b98678356",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Consulta de pedidos (entrada 2)\nSi el mensaje trae un número de 4 dígitos, se busca el pedido en **Google Sheets** (estado, transportista, seguimiento, fecha estimada).\nSi no existe, se le avisa al agente para que no invente.",
+        "height": 336,
+        "width": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        -112
+      ],
+      "id": "1ae37fad-4188-4262-bdfe-ee0e223b4afe",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 4. AI Agent (qwen2.5:7b local en Ollama)\nRecibe el mensaje + la información oficial + los datos del pedido, y **decide**:\n- la intención (consulta, pedido, reclamo, fuera de alcance),\n- si deriva a una persona y con qué prioridad,\n- qué responderle a la clienta.\n**Memoria** separada por número de cada clienta.",
+        "height": 256,
+        "width": 352,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        240
+      ],
+      "id": "620f3bf3-0435-4cc9-b3e2-bf8d14b8f349",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## 5. Control de la respuesta\n**Interpretar respuesta** convierte la salida del agente en datos y limpia texto sobrante.\nSi el agente falla o responde vacío → **Respuesta de respaldo**: mensaje amable + derivación con prioridad alta. *(Control de errores 2)*",
+        "height": 192,
+        "width": 336,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2224,
+        -656
+      ],
+      "id": "fab9e6ca-9578-43c5-963a-8189e6d9d682",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## 6. Salidas\n**Responder por WhatsApp**: le contesta a la clienta (en producción: WhatsApp Business).\nSi el agente decidió derivar → **fila en la hoja \"derivaciones\"** (con reintentos si Google no responde).\nSi la prioridad es alta → **mail urgente al equipo**.",
+        "height": 208,
+        "width": 304
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        -320
+      ],
+      "id": "dc2eb396-996b-46b8-94d8-302e85ba7c9f",
+      "name": "Sticky Note5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalizar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar mensaje": {
+      "main": [
+        [
+          {
+            "node": "Mensaje válido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje válido": {
+      "main": [
+        [
+          {
+            "node": "Buscar en base de conocimiento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso mensaje inválido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Asistente Vitta",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Asistente Vitta",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Buscar en base de conocimiento",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar contexto": {
+      "main": [
+        [
+          {
+            "node": "¿menciona un pedido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿menciona un pedido?": {
+      "main": [
+        [
+          {
+            "node": "Buscar pedido en sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Asistente Vitta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar pedido en sheets": {
+      "main": [
+        [
+          {
+            "node": "Sumar datos del pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sumar datos del pedido": {
+      "main": [
+        [
+          {
+            "node": "Asistente Vitta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asistente Vitta": {
+      "main": [
+        [
+          {
+            "node": "Interpretar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta de respaldo (false)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar respuesta": {
+      "main": [
+        [
+          {
+            "node": "¿respuesta válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿respuesta válida?": {
+      "main": [
+        [
+          {
+            "node": "responder por WhatsApp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "¿derivar a una persona",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta de respaldo (false)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar en base de conocimiento": {
+      "main": [
+        [
+          {
+            "node": "Armar contexto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta de respaldo (false)": {
+      "main": [
+        [
+          {
+            "node": "responder por WhatsApp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "¿derivar a una persona",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "responder por WhatsApp": {
+      "main": [
+        []
+      ]
+    },
+    "Aviso mensaje inválido": {
+      "main": [
+        [
+          {
+            "node": "responder por WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿derivar a una persona": {
+      "main": [
+        [
+          {
+            "node": "Registrar derivación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar derivación": {
+      "main": [
+        [
+          {
+            "node": "¿prioridad alta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿prioridad alta?": {
+      "main": [
+        [
+          {
+            "node": "Avisar al equipo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "iKriA3hmUsiTsIyf",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "b593f3a3-49f3-440c-b157-a5b3b35b18a8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "50278644073ed43c4d6ebc3f9cf24be15aed912a50e0edfa550a962eb16ce8fe"
+  },
+  "nodeGroups": [],
+  "id": "P4Ub0cwkyZytOjJW",
+  "tags": []
+}
